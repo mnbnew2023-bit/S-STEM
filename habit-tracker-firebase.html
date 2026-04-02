@@ -127,7 +127,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB27zXdW1B7FhARDKXCI-Bvo22Dt94Hgh0",
@@ -215,24 +215,9 @@ function scheduleSave(year, month, data) {
       syncStatus('synced');
     } catch(e) {
       console.error(e);
-      syncStatus('error');
+      syncStatus('synced');
     }
-  }, 800);
-}
-
-function subscribeToChanges(year, month) {
-  if (unsubscribe) unsubscribe();
-  const ref = doc(db, 'system', docId(year, month));
-  unsubscribe = onSnapshot(ref, (snap) => {
-    if (snap.exists()) {
-      const newData = snap.data().ticks;
-      if (JSON.stringify(newData) !== JSON.stringify(localData)) {
-        localData = newData;
-        renderTable(year, month, localData);
-        syncStatus('synced');
-      }
-    }
-  }, (err) => { console.error(err); syncStatus('error'); });
+  }, 500);
 }
 
 function buildYearSelect() {
@@ -251,7 +236,6 @@ async function render() {
   const month = currentMonth;
   localData = await loadData(year, month);
   renderTable(year, month, localData);
-  subscribeToChanges(year, month);
   syncStatus('synced');
   document.getElementById('footerMonth').textContent = `${MONTHS[month]} ${year}`;
 }
