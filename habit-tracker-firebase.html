@@ -176,10 +176,8 @@ let saveTimeout = null;
 
 function syncStatus(state) {
   const el = document.getElementById('syncStatus');
-  if (state === 'synced') { el.textContent = '✓ Senkronize'; el.className = 'sync-status synced'; }
-  else if (state === 'syncing') { el.textContent = '⟳ Kaydediliyor...'; el.className = 'sync-status syncing'; }
-  else if (state === 'error') { el.textContent = '✗ Bağlantı hatası'; el.className = 'sync-status error'; }
-  else { el.textContent = '⟳ Bağlanıyor...'; el.className = 'sync-status'; }
+  if (state === 'syncing') { el.textContent = '⟳ Kaydediliyor...'; el.className = 'sync-status syncing'; }
+  else { el.textContent = '✓ Senkronize'; el.className = 'sync-status synced'; }
 }
 
 function getDaysInMonth(year, month) {
