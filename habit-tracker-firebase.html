@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SİSTEM — Habit Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: #2a2a35;
+    --accent: #b47cff;
+    --accent2: #7c5cbf;
+    --green: #4ade80;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --danger: #ff6b6b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; overflow-x: auto; }
+  body::before { content: ''; position: fixed; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(ellipse at 20% 20%, rgba(180,124,255,0.06) 0%, transparent 50%), radial-gradient(ellipse at 80% 80%, rgba(124,92,191,0.04) 0%, transparent 50%); pointer-events: none; z-index: 0; }
+  .container { position: relative; z-index: 1; padding: 32px 24px; max-width: 100%; }
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; flex-wrap: wrap; gap: 16px; }
+  .title-block h1 { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: var(--text); text-transform: uppercase; }
+  .title-block span { font-size: 11px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; font-family: 'Space Mono', monospace; }
+  .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .select-wrap { position: relative; }
+  .select-wrap select { appearance: none; background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 10px 36px 10px 14px; font-family: 'Space Mono', monospace; font-size: 13px; border-radius: 8px; cursor: pointer; outline: none; transition: border-color 0.2s; }
+  .select-wrap select:focus, .select-wrap select:hover { border-color: var(--accent); }
+  .select-wrap::after { content: '▾'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; font-size: 12px; }
+  .btn-reset { background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 10px 18px; font-family: 'Space Mono', monospace; font-size: 12px; border-radius: 8px; cursor: pointer; letter-spacing: 1px; transition: all 0.2s; }
+  .btn-reset:hover { background: var(--danger); color: #fff; }
+  .sync-status { font-family: 'Space Mono', monospace; font-size: 11px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); letter-spacing: 1px; }
+  .sync-status.synced { color: var(--green); border-color: var(--green); }
+  .sync-status.syncing { color: var(--accent); border-color: var(--accent); }
+  .sync-status.error { color: var(--danger); border-color: var(--danger); }
+  .stats-bar { display: flex; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 20px; min-width: 140px; transition: border-color 0.2s; }
+  .stat-card:hover { border-color: var(--accent2); }
+  .stat-card .stat-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-family: 'Space Mono', monospace; margin-bottom: 6px; }
+  .stat-card .stat-value { font-size: 22px; font-weight: 800; color: var(--accent); font-family: 'Space Mono', monospace; }
+  .stat-card .stat-value.green { color: var(--green); }
+  .progress-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 28px; }
+  .progress-header { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .progress-bar-bg { background: var(--border); border-radius: 99px; height: 8px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 99px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+  .table-wrapper { overflow-x: auto; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; min-width: max-content; }
+  thead tr { background: var(--surface2); }
+  th { padding: 12px 8px; font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted); text-align: center; border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; z-index: 2; background: var(--surface2); }
+  th.col-habit { text-align: left; padding-left: 20px; min-width: 220px; color: var(--accent); font-size: 12px; letter-spacing: 2px; position: sticky; left: 0; z-index: 3; }
+  th.col-points { min-width: 60px; color: var(--accent); }
+  th.col-total { min-width: 70px; color: var(--green); }
+  th.day-header { min-width: 32px; width: 32px; padding: 12px 4px; }
+  th.day-header.today { color: var(--accent); position: relative; }
+  th.day-header.today::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; background: var(--accent); border-radius: 50%; }
+  tbody tr { border-bottom: 1px solid rgba(42,42,53,0.6); transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(180,124,255,0.04); }
+  td { padding: 6px 8px; text-align: center; vertical-align: middle; }
+  td.habit-name { text-align: left; padding-left: 20px; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; position: sticky; left: 0; background: var(--surface); z-index: 1; border-right: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover td.habit-name { background: #1a1a20; }
+  td.points-cell { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--muted); }
+  td.total-cell { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; color: var(--green); background: rgba(74,222,128,0.04); }
+  .cb-wrap { display: flex; align-items: center; justify-content: center; }
+  input[type="checkbox"] { appearance: none; width: 18px; height: 18px; border: 1.5px solid var(--border); border-radius: 4px; cursor: pointer; position: relative; transition: all 0.15s; background: transparent; flex-shrink: 0; }
+  input[type="checkbox"]:hover { border-color: var(--accent); background: rgba(180,124,255,0.1); }
+  input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+  input[type="checkbox"]:checked::after { content: '✓'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
+  .future input[type="checkbox"] { opacity: 0.25; cursor: not-allowed; }
+  .footer { margin-top: 24px; text-align: center; font-size: 11px; color: var(--muted); letter-spacing: 2px; font-family: 'Space Mono', monospace; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent2); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.3s ease forwards; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title-block">
+      <h1>SİSTEM</h1>
+      <span>Daily Habit Tracker</span>
+    </div>
+    <div class="controls">
+      <div class="select-wrap">
+        <select id="yearSelect"></select>
+      </div>
+      <div class="select-wrap">
+        <select id="monthSelect">
+          <option value="0">Ocak</option><option value="1">Şubat</option>
+          <option value="2">Mart</option><option value="3">Nisan</option>
+          <option value="4">Mayıs</option><option value="5">Haziran</option>
+          <option value="6">Temmuz</option><option value="7">Ağustos</option>
+          <option value="8">Eylül</option><option value="9">Ekim</option>
+          <option value="10">Kasım</option><option value="11">Aralık</option>
+        </select>
+      </div>
+      <button class="btn-reset" onclick="resetMonth()">↺ Sıfırla</button>
+      <div class="sync-status" id="syncStatus">⟳ Bağlanıyor...</div>
+    </div>
+  </div>
+  <div class="stats-bar" id="statsBar"></div>
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span>Aylık İlerleme</span>
+      <span id="progressLabel">0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+  <div class="table-wrapper fade-in">
+    <table id="habitTable">
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+  <div class="footer">
+    <span id="footerMonth"></span> &nbsp;·&nbsp; Firebase ile senkronize
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB27zXdW1B7FhARDKXCI-Bvo22Dt94Hgh0",
+  authDomain: "system-1d004.firebaseapp.com",
+  projectId: "system-1d004",
+  storageBucket: "system-1d004.firebasestorage.app",
+  messagingSenderId: "247682031824",
+  appId: "1:247682031824:web:18b2d7c7c02135ec87bed5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const HABITS = [
+  { name: "Wake up on time", points: 2 },
+  { name: "Morning workouts", points: 6 },
+  { name: "Meditate", points: 3 },
+  { name: "Bath", points: 4 },
+  { name: "Go to university", points: 5 },
+  { name: "Reading book", points: 4 },
+  { name: "Summarizing about book", points: 4 },
+  { name: "Do home works", points: 4 },
+  { name: "Study", points: 4 },
+  { name: "House works", points: 4 },
+  { name: "Breakfast", points: 3 },
+  { name: "Lunch", points: 3 },
+  { name: "Dinner", points: 3 },
+  { name: "Learn new language", points: 4 },
+  { name: "Play chess", points: 4 },
+  { name: "Watch needed videos", points: 4 },
+  { name: "Make bed", points: 3 },
+  { name: "Night workouts", points: 4 },
+  { name: "Learn basics about fake photograph", points: 4 },
+  { name: "Learn basics about fake and make video", points: 4 },
+  { name: "Call parents", points: 6 },
+  { name: "No snacks", points: 3 },
+  { name: "Everyday look CHAIN SYSTEM", points: 6 },
+];
+
+const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+
+let currentYear, currentMonth;
+let localData = null;
+let unsubscribe = null;
+let saveTimeout = null;
+
+function syncStatus(state) {
+  const el = document.getElementById('syncStatus');
+  if (state === 'synced') { el.textContent = '✓ Senkronize'; el.className = 'sync-status synced'; }
+  else if (state === 'syncing') { el.textContent = '⟳ Kaydediliyor...'; el.className = 'sync-status syncing'; }
+  else if (state === 'error') { el.textContent = '✗ Bağlantı hatası'; el.className = 'sync-status error'; }
+  else { el.textContent = '⟳ Bağlanıyor...'; el.className = 'sync-status'; }
+}
+
+function getDaysInMonth(year, month) {
+  return new Date(year, month + 1, 0).getDate();
+}
+
+function docId(year, month) {
+  return `habits_${year}_${month}`;
+}
+
+async function loadData(year, month) {
+  try {
+    const ref = doc(db, 'system', docId(year, month));
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      return snap.data().ticks;
+    }
+    const days = getDaysInMonth(year, month);
+    return HABITS.map(() => Array(days).fill(false));
+  } catch(e) {
+    console.error(e);
+    syncStatus('error');
+    const days = getDaysInMonth(year, month);
+    return HABITS.map(() => Array(days).fill(false));
+  }
+}
+
+function scheduleSave(year, month, data) {
+  syncStatus('syncing');
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(async () => {
+    try {
+      const ref = doc(db, 'system', docId(year, month));
+      await setDoc(ref, { ticks: data, updatedAt: new Date().toISOString() });
+      syncStatus('synced');
+    } catch(e) {
+      console.error(e);
+      syncStatus('error');
+    }
+  }, 800);
+}
+
+function subscribeToChanges(year, month) {
+  if (unsubscribe) unsubscribe();
+  const ref = doc(db, 'system', docId(year, month));
+  unsubscribe = onSnapshot(ref, (snap) => {
+    if (snap.exists()) {
+      const newData = snap.data().ticks;
+      if (JSON.stringify(newData) !== JSON.stringify(localData)) {
+        localData = newData;
+        renderTable(year, month, localData);
+        syncStatus('synced');
+      }
+    }
+  }, (err) => { console.error(err); syncStatus('error'); });
+}
+
+function buildYearSelect() {
+  const sel = document.getElementById('yearSelect');
+  const now = new Date();
+  for (let y = now.getFullYear() - 1; y <= now.getFullYear() + 1; y++) {
+    const o = document.createElement('option');
+    o.value = y; o.textContent = y;
+    if (y === now.getFullYear()) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+
+async function render() {
+  const year = currentYear;
+  const month = currentMonth;
+  localData = await loadData(year, month);
+  renderTable(year, month, localData);
+  subscribeToChanges(year, month);
+  syncStatus('synced');
+  document.getElementById('footerMonth').textContent = `${MONTHS[month]} ${year}`;
+}
+
+function renderTable(year, month, data) {
+  const days = getDaysInMonth(year, month);
+  const today = new Date();
+  const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+  const todayDay = isCurrentMonth ? today.getDate() : -1;
+
+  // THEAD
+  const thead = document.getElementById('tableHead');
+  thead.innerHTML = '';
+
+  const trWeek = document.createElement('tr');
+  const thW0 = document.createElement('th'); thW0.className = 'col-habit'; thW0.rowSpan = 2; thW0.textContent = 'DAILY HABITS'; trWeek.appendChild(thW0);
+  const thW1 = document.createElement('th'); thW1.className = 'col-points'; thW1.rowSpan = 2; thW1.textContent = 'PTS'; trWeek.appendChild(thW1);
+  const thW2 = document.createElement('th'); thW2.className = 'col-total'; thW2.rowSpan = 2; thW2.textContent = 'TOTAL'; trWeek.appendChild(thW2);
+
+  let weekRanges = [];
+  let wstart = 1;
+  while (wstart <= days) {
+    const wend = Math.min(wstart + 6, days);
+    weekRanges.push({ start: wstart, end: wend });
+    wstart = wend + 1;
+  }
+
+  const weekColors = ['#1e1e2e','#1a1a28','#1c1c2a','#181820','#1d1d2b'];
+  weekRanges.forEach((w, wi) => {
+    const th = document.createElement('th');
+    th.colSpan = w.end - w.start + 1;
+    th.textContent = 'WEEK ' + (wi + 1);
+    th.style.background = weekColors[wi % weekColors.length];
+    th.style.color = 'var(--accent)';
+    th.style.borderLeft = '2px solid var(--border)';
+    th.style.fontSize = '10px';
+    th.style.letterSpacing = '2px';
+    th.style.padding = '8px 4px';
+    trWeek.appendChild(th);
+  });
+  thead.appendChild(trWeek);
+
+  const tr = document.createElement('tr');
+  for (let d = 1; d <= days; d++) {
+    const th = document.createElement('th');
+    th.className = 'day-header' + (d === todayDay ? ' today' : '');
+    th.textContent = d;
+    if (d > 1 && (d - 1) % 7 === 0) th.style.borderLeft = '2px solid var(--border)';
+    tr.appendChild(th);
+  }
+  thead.appendChild(tr);
+
+  // TBODY
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+
+  HABITS.forEach((habit, hi) => {
+    const row = document.createElement('tr');
+
+    const tdName = document.createElement('td'); tdName.className = 'habit-name'; tdName.textContent = habit.name; row.appendChild(tdName);
+    const tdPts = document.createElement('td'); tdPts.className = 'points-cell'; tdPts.textContent = habit.points; row.appendChild(tdPts);
+    const tdTotal = document.createElement('td'); tdTotal.className = 'total-cell'; tdTotal.id = `total_${hi}`; row.appendChild(tdTotal);
+
+    for (let d = 0; d < days; d++) {
+      const td = document.createElement('td');
+      const isFuture = isCurrentMonth && (d + 1) > todayDay;
+      if (isFuture) td.className = 'future';
+
+      const wrap = document.createElement('div'); wrap.className = 'cb-wrap';
+      const cb = document.createElement('input'); cb.type = 'checkbox';
+      cb.checked = data[hi] && data[hi][d];
+      if (isFuture) cb.disabled = true;
+
+      cb.addEventListener('change', () => {
+        if (!localData[hi]) localData[hi] = Array(days).fill(false);
+        localData[hi][d] = cb.checked;
+        scheduleSave(year, month, localData);
+        updateTotals(localData);
+        updateStats(localData, days, todayDay);
+      });
+
+      wrap.appendChild(cb); td.appendChild(wrap); row.appendChild(td);
+    }
+    tbody.appendChild(row);
+  });
+
+  updateTotals(data);
+  updateStats(data, days, todayDay);
+}
+
+function updateTotals(data) {
+  HABITS.forEach((habit, hi) => {
+    const checked = (data[hi] || []).filter(Boolean).length;
+    const el = document.getElementById(`total_${hi}`);
+    if (el) el.textContent = checked * habit.points;
+  });
+}
+
+function updateStats(data, days, todayDay) {
+  const effectiveDays = todayDay > 0 ? todayDay : days;
+  let totalChecked = 0, totalScore = 0, maxScore = 0;
+  HABITS.forEach((habit, hi) => {
+    const checked = (data[hi] || []).filter(Boolean).length;
+    totalChecked += checked;
+    totalScore += checked * habit.points;
+    maxScore += days * habit.points;
+  });
+  const totalPossible = HABITS.length * effectiveDays;
+  const pct = totalPossible > 0 ? Math.round((totalChecked / totalPossible) * 100) : 0;
+
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Toplam Puan</div><div class="stat-value">${totalScore}</div></div>
+    <div class="stat-card"><div class="stat-label">Tamamlanan</div><div class="stat-value green">${totalChecked}</div></div>
+    <div class="stat-card"><div class="stat-label">Başarı Oranı</div><div class="stat-value">${pct}%</div></div>
+    <div class="stat-card"><div class="stat-label">Max Puan</div><div class="stat-value" style="color:var(--muted)">${maxScore}</div></div>
+  `;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = pct + '%';
+}
+
+window.resetMonth = async function() {
+  if (!confirm(`${MONTHS[currentMonth]} ${currentYear} ayını sıfırlamak istediğinden emin misin?`)) return;
+  const days = getDaysInMonth(currentYear, currentMonth);
+  localData = HABITS.map(() => Array(days).fill(false));
+  await setDoc(doc(db, 'system', docId(currentYear, currentMonth)), { ticks: localData, updatedAt: new Date().toISOString() });
+  renderTable(currentYear, currentMonth, localData);
+  syncStatus('synced');
+};
+
+buildYearSelect();
+const now = new Date();
+currentYear = now.getFullYear();
+currentMonth = now.getMonth();
+document.getElementById('monthSelect').value = currentMonth;
+document.getElementById('yearSelect').value = currentYear;
+
+document.getElementById('monthSelect').addEventListener('change', e => { currentMonth = parseInt(e.target.value); render(); });
+document.getElementById('yearSelect').addEventListener('change', e => { currentYear = parseInt(e.target.value); render(); });
+
+render();
+</script>
+</body>
+</html>
